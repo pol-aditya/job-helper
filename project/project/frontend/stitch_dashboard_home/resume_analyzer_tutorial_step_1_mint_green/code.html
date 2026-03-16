@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3EB489",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101822",
+                    },
+                    fontFamily: {
+                        "display": ["Inter"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<title>Resume Analyzer</title>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+    .loading-spinner {
+      border: 3px solid rgba(62, 180, 137, 0.2);
+      border-top: 3px solid #3EB489;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    #fileInput {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 antialiased">
+<!-- Main Content (Blurred/Overlayed) -->
+<div class="relative flex h-screen w-full flex-col overflow-hidden">
+<!-- Top Navigation -->
+<div class="flex items-center bg-white dark:bg-slate-900 p-4 border-b border-slate-200 dark:border-slate-800 justify-between">
+<div class="text-slate-900 dark:text-slate-100 flex size-12 shrink-0 items-center">
+<span class="material-symbols-outlined">menu</span>
+</div>
+<h2 class="text-slate-900 dark:text-slate-100 text-lg font-bold leading-tight tracking-tight flex-1 text-center">Resume Analyzer</h2>
+<div class="flex w-12 items-center justify-end">
+<button class="flex size-10 items-center justify-center rounded-full bg-slate-100 dark:bg-slate-800">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</div>
+<div class="flex-1 overflow-y-auto">
+<h2 class="text-slate-900 dark:text-slate-100 text-[22px] font-bold leading-tight px-4 pb-3 pt-5">Upload Resume</h2>
+<div class="flex flex-col p-4">
+
+<!-- Hidden File Input -->
+<input type="file" id="fileInput" accept=".pdf" />
+
+<!-- Upload Area -->
+<div id="uploadArea" class="relative flex flex-col items-center gap-6 rounded-xl border-2 border-dashed border-primary/40 bg-white dark:bg-slate-900 px-6 py-14 shadow-sm cursor-pointer hover:border-primary/60 transition-colors">
+<div class="flex max-w-[480px] flex-col items-center gap-2">
+<span class="material-symbols-outlined text-5xl mb-2">cloud_upload</span>
+<p id="uploadText" class="text-slate-900 dark:text-slate-100 text-lg font-bold text-center">No resume uploaded</p>
+<p class="text-slate-500 dark:text-slate-400 text-sm font-normal text-center">Drag and drop your file here or click to browse</p>
+</div>
+<button id="uploadBtn" class="flex min-w-[120px] items-center justify-center rounded-lg h-10 px-4 text-white text-sm font-bold bg-primary hover:bg-primary/90 transition-colors">
+<span>Upload PDF</span>
+</button>
+</div>
+
+<!-- Loading State -->
+<div id="loadingState" class="hidden relative flex flex-col items-center gap-6 rounded-xl border-2 border-dashed border-primary/40 bg-white dark:bg-slate-900 px-6 py-14 shadow-sm">
+<div class="flex max-w-[480px] flex-col items-center gap-2">
+<div class="loading-spinner"></div>
+<p class="text-slate-900 dark:text-slate-100 text-lg font-bold text-center">Analyzing Resume</p>
+<p class="text-slate-500 dark:text-slate-400 text-sm font-normal text-center">Please wait while we extract your skills...</p>
+</div>
+</div>
+
+<!-- Error State -->
+<div id="errorState" class="hidden relative flex flex-col items-center gap-6 rounded-xl border-2 border-red-300 bg-red-50 dark:bg-red-900/20 px-6 py-6 shadow-sm">
+<div class="flex max-w-[480px] flex-col items-start gap-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-red-500">error</span>
+<p class="text-red-600 dark:text-red-400 font-bold">Error</p>
+</div>
+<p id="errorMessage" class="text-red-600 dark:text-red-400 text-sm"></p>
+<button id="retryBtn" class="mt-2 px-4 py-2 bg-red-600 text-white rounded text-sm font-semibold hover:bg-red-700 transition-colors">
+Try Again
+</button>
+</div>
+</div>
+
+<!-- Results Section -->
+<div id="resultsSection" class="hidden mt-6 space-y-6">
+<!-- Skills Section -->
+<div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-primary">verified</span>
+<h3 class="text-slate-900 dark:text-slate-100 text-lg font-bold">Extracted Skills</h3>
+</div>
+<div id="skillsList" class="grid grid-cols-2 gap-2">
+<!-- Skills will be populated here -->
+</div>
+</div>
+
+<!-- Recommended Jobs Section -->
+<div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+<div class="flex items-center gap-2 mb-4">
+<span class="material-symbols-outlined text-primary">work</span>
+<h3 class="text-slate-900 dark:text-slate-100 text-lg font-bold">Recommended Jobs</h3>
+</div>
+<div id="jobsList" class="space-y-3">
+<!-- Jobs will be populated here -->
+</div>
+</div>
+</div>
+
+</div>
+</div>
+<!-- Bottom Navigation Bar -->
+<div class="flex gap-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pb-6 pt-2">
+<a class="flex flex-1 flex-col items-center justify-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">home</span>
+<p class="text-[10px] font-medium uppercase tracking-wider">Home</p>
+</a>
+<a class="flex flex-1 flex-col items-center justify-center gap-1 text-primary" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1">analytics</span>
+<p class="text-[10px] font-medium uppercase tracking-wider">Analyzer</p>
+</a>
+<a class="flex flex-1 flex-col items-center justify-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">work</span>
+<p class="text-[10px] font-medium uppercase tracking-wider">Jobs</p>
+</a>
+<a class="flex flex-1 flex-col items-center justify-center gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">person</span>
+<p class="text-[10px] font-medium uppercase tracking-wider">Profile</p>
+</a>
+</div>
+</div>
+</div>
+
+<script>
+// ============================================================================
+// Resume Analyzer - API Integration
+// ============================================================================
+
+const API_BASE_URL = 'http://localhost:5000/api';
+
+// DOM Elements
+const fileInput = document.getElementById('fileInput');
+const uploadArea = document.getElementById('uploadArea');
+const uploadBtn = document.getElementById('uploadBtn');
+const uploadText = document.getElementById('uploadText');
+const loadingState = document.getElementById('loadingState');
+const errorState = document.getElementById('errorState');
+const errorMessage = document.getElementById('errorMessage');
+const retryBtn = document.getElementById('retryBtn');
+const resultsSection = document.getElementById('resultsSection');
+const skillsList = document.getElementById('skillsList');
+const jobsList = document.getElementById('jobsList');
+
+let selectedFile = null;
+
+// ============================================================================
+// File Upload Handlers
+// ============================================================================
+
+uploadBtn.addEventListener('click', () => {
+  fileInput.click();
+});
+
+uploadArea.addEventListener('click', () => {
+  fileInput.click();
+});
+
+uploadArea.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadArea.classList.add('border-primary', 'bg-primary/5');
+});
+
+uploadArea.addEventListener('dragleave', () => {
+  uploadArea.classList.remove('border-primary', 'bg-primary/5');
+});
+
+uploadArea.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadArea.classList.remove('border-primary', 'bg-primary/5');
+  
+  const files = e.dataTransfer.files;
+  if (files.length > 0) {
+    handleFileSelect(files[0]);
+  }
+});
+
+fileInput.addEventListener('change', (e) => {
+  if (e.target.files.length > 0) {
+    handleFileSelect(e.target.files[0]);
+  }
+});
+
+// ============================================================================
+// File Handling & API Call
+// ============================================================================
+
+async function handleFileSelect(file) {
+  // Validate file type
+  if (file.type !== 'application/pdf') {
+    showError('Please upload a PDF file');
+    return;
+  }
+
+  selectedFile = file;
+  uploadText.textContent = file.name;
+  
+  // Call API
+  await analyzeResume(file);
+}
+
+async function analyzeResume(file) {
+  try {
+    // Show loading state
+    uploadArea.classList.add('hidden');
+    errorState.classList.add('hidden');
+    resultsSection.classList.add('hidden');
+    loadingState.classList.remove('hidden');
+
+    // Prepare FormData
+    const formData = new FormData();
+    formData.append('file', file);
+
+    // API Call
+    const response = await fetch(`${API_BASE_URL}/analyze-resume`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to analyze resume');
+    }
+
+    // Display results
+    loadingState.classList.add('hidden');
+    displayResults(data);
+
+  } catch (error) {
+    console.error('Resume analysis error:', error);
+    loadingState.classList.add('hidden');
+    showError(error.message);
+  }
+}
+
+// ============================================================================
+// Display Results
+// ============================================================================
+
+function displayResults(data) {
+  const skills = data.extracted_skills || [];
+  const jobs = data.recommended_jobs || [];
+
+  // Clear previous results
+  skillsList.innerHTML = '';
+  jobsList.innerHTML = '';
+
+  // Display skills
+  if (skills.length > 0) {
+    skills.forEach(skill => {
+      const skillBadge = document.createElement('div');
+      skillBadge.className = 'bg-primary/10 border border-primary/30 rounded-lg px-3 py-2';
+      skillBadge.innerHTML = `
+        <p class="text-slate-900 dark:text-slate-100 text-sm font-semibold">${skill}</p>
+      `;
+      skillsList.appendChild(skillBadge);
+    });
+  } else {
+    skillsList.innerHTML = '<p class="text-slate-500 text-sm col-span-2">No skills extracted</p>';
+  }
+
+  // Display recommended jobs
+  if (jobs.length > 0) {
+    jobs.forEach(job => {
+      const jobCard = document.createElement('div');
+      jobCard.className = 'border border-slate-200 dark:border-slate-800 rounded-lg p-4 hover:shadow-md transition-shadow';
+      jobCard.innerHTML = `
+        <div class="flex items-start justify-between">
+          <div class="flex-1">
+            <h4 class="text-slate-900 dark:text-slate-100 font-semibold">${job.title || 'Job Position'}</h4>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mt-1">${job.company || 'Company'}</p>
+            <div class="flex flex-wrap gap-1 mt-2">
+              ${(job.skills || []).slice(0, 3).map(skill => 
+                `<span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded">${skill}</span>`
+              ).join('')}
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-slate-400">arrow_forward</span>
+        </div>
+      `;
+      jobsList.appendChild(jobCard);
+    });
+  } else {
+    jobsList.innerHTML = '<p class="text-slate-500 text-sm">No jobs matching your skills found</p>';
+  }
+
+  // Show results section
+  resultsSection.classList.remove('hidden');
+}
+
+// ============================================================================
+// Error Handling
+// ============================================================================
+
+function showError(message) {
+  errorMessage.textContent = message;
+  uploadArea.classList.add('hidden');
+  loadingState.classList.add('hidden');
+  resultsSection.classList.add('hidden');
+  errorState.classList.remove('hidden');
+}
+
+retryBtn.addEventListener('click', () => {
+  errorState.classList.add('hidden');
+  uploadArea.classList.remove('hidden');
+  uploadText.textContent = 'No resume uploaded';
+  selectedFile = null;
+  fileInput.value = '';
+});
+
+// Check API availability on load
+window.addEventListener('load', async () => {
+  try {
+    const response = await fetch('http://localhost:5000');
+    if (!response.ok) {
+      console.warn('Backend API may not be available');
+    }
+  } catch (error) {
+    console.warn('Backend API connection failed:', error);
+  }
+});
+
+// Navigation
+function goToNextStep() {
+  window.location.href = '../job_recommendations_tutorial_step_2_mint_green/code.html';
+}
+</script>
+
+<!-- Navigation Footer -->
+<div style="position: fixed; bottom: 20px; right: 20px; left: 20px; display: flex; justify-content: space-between; gap: 10px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 100;">
+  <button disabled style="padding: 10px 20px; border: 1px solid #ddd; border-radius: 6px; background: #f0f0f0; color: #999; cursor: not-allowed;">← Previous Step</button>
+  <div style="text-align: center; flex: 1;">Step 1/4: Resume Analyzer</div>
+  <button onclick="goToNextStep()" style="padding: 10px 20px; border: none; border-radius: 6px; background: #3EB489; color: white; cursor: pointer; font-weight: bold;">Next Step →</button>
+</div>
+
+</body></html>

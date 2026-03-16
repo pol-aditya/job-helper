@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3EB489",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101822",
+                    },
+                    fontFamily: {
+                        "display": ["Inter"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+    .loading-spinner {
+      border: 3px solid rgba(62, 180, 137, 0.2);
+      border-top: 3px solid #3EB489;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display">
+<!-- Main Content -->
+<div class="relative flex h-screen w-full flex-col overflow-hidden">
+<!-- Top Bar -->
+<div class="flex items-center bg-white dark:bg-slate-900 p-4 pb-2 justify-between border-b border-slate-200 dark:border-slate-800">
+<div class="text-slate-900 dark:text-slate-100 flex size-10 items-center justify-center">
+<span class="material-symbols-outlined">arrow_back</span>
+</div>
+<h2 class="text-slate-900 dark:text-slate-100 text-lg font-bold leading-tight flex-1 ml-2">ATS Score Analysis</h2>
+</div>
+
+<!-- Content Area -->
+<div class="flex-1 overflow-y-auto">
+
+<!-- Initial State -->
+<div id="initialState" class="p-4 space-y-4">
+<h2 class="text-slate-900 dark:text-slate-100 text-[22px] font-bold leading-tight">Your ATS Score</h2>
+
+<div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+<p class="text-slate-600 dark:text-slate-400">Analyze your resume's compatibility with Applicant Tracking Systems (ATS). This will show you how well your resume passes through automated screening.</p>
+<button id="analyzeBtn" class="w-full flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 transition-colors">
+<span class="material-symbols-outlined">analytics</span>
+Analyze ATS Score
+</button>
+</div>
+</div>
+
+<!-- Loading State -->
+<div id="loadingState" class="hidden flex-1 flex items-center justify-center flex-col gap-3 p-4">
+<div class="loading-spinner"></div>
+<p class="text-slate-600 dark:text-slate-400">Analyzing your resume...</p>
+</div>
+
+<!-- Error State -->
+<div id="errorState" class="hidden p-4">
+<div class="bg-red-50 dark:bg-red-900/20 rounded-xl border border-red-300 dark:border-red-700 p-4 space-y-3">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-red-500">error</span>
+<p class="text-red-600 dark:text-red-400 font-semibold">Error</p>
+</div>
+<p id="errorMessage" class="text-red-600 dark:text-red-400 text-sm"></p>
+<button id="retryBtn" class="px-4 py-2 bg-red-600 text-white rounded text-sm font-semibold hover:bg-red-700 transition-colors">
+Try Again
+</button>
+</div>
+</div>
+
+<!-- Results State -->
+<div id="resultsState" class="hidden p-4 space-y-4">
+
+<!-- Main Score Card -->
+<div class="bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 rounded-xl p-6">
+<div class="flex items-center justify-between mb-6">
+<div>
+<p class="text-slate-600 dark:text-slate-400 text-sm font-medium mb-1">ATS Score</p>
+<div class="flex items-baseline gap-2">
+<p id="scoreValue" class="text-primary text-5xl font-bold">--</p>
+<span class="text-slate-500 text-xl">/100</span>
+</div>
+</div>
+<div id="scoreGauge" class="w-32 h-32 flex items-center justify-center">
+<svg viewBox="0 0 100 100" class="w-full h-full">
+<circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="8" class="text-slate-200 dark:text-slate-700"/>
+<circle id="scoreCircle" cx="50" cy="50" r="45" fill="none" stroke="#3EB489" stroke-width="8" stroke-dasharray="283" stroke-dashoffset="283" class="transition-all" style="transform: rotate(-90deg); transform-origin: 50% 50%;"/>
+</svg>
+</div>
+</div>
+
+<p id="scoreStatus" class="text-slate-600 dark:text-slate-400 text-sm"></p>
+</div>
+
+<!-- Metrics Cards -->
+<div id="metricsContainer" class="grid grid-cols-2 gap-4">
+<!-- Metrics will be populated here -->
+</div>
+
+<!-- Recommendations Section -->
+<div id="recommendationsContainer" class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+<h3 class="text-slate-900 dark:text-slate-100 font-bold flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">lightbulb</span>
+Recommendations
+</h3>
+<div id="recommendationsList" class="space-y-3">
+<!-- Recommendations will be populated here -->
+</div>
+</div>
+
+<!-- Details Section -->
+<div id="detailsContainer" class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6 space-y-4">
+<h3 class="text-slate-900 dark:text-slate-100 font-bold">Analysis Details</h3>
+<div id="detailsList" class="space-y-3 text-sm">
+<!-- Details will be populated here -->
+</div>
+</div>
+
+</div>
+
+</div>
+
+<!-- Bottom Nav Bar -->
+<div class="flex gap-2 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pb-6 pt-2">
+<a class="flex flex-1 flex-col items-center justify-end gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">home</span>
+<p class="text-[10px] font-medium">Home</p>
+</a>
+<a class="flex flex-1 flex-col items-center justify-end gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">work</span>
+<p class="text-[10px] font-medium">Jobs</p>
+</a>
+<a class="flex flex-1 flex-col items-center justify-end gap-1 text-primary" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1">analytics</span>
+<p class="text-[10px] font-medium">ATS Scan</p>
+</a>
+<a class="flex flex-1 flex-col items-center justify-end gap-1 text-slate-400" href="#">
+<span class="material-symbols-outlined">person</span>
+<p class="text-[10px] font-medium">Profile</p>
+</a>
+</div>
+</div>
+
+<script>
+// ============================================================================
+// ATS Score Analysis - API Integration
+// ============================================================================
+
+const API_BASE_URL = 'http://localhost:5000/api';
+
+// DOM Elements
+const initialState = document.getElementById('initialState');
+const loadingState = document.getElementById('loadingState');
+const errorState = document.getElementById('errorState');
+const errorMessage = document.getElementById('errorMessage');
+const resultsState = document.getElementById('resultsState');
+const analyzeBtn = document.getElementById('analyzeBtn');
+const retryBtn = document.getElementById('retryBtn');
+const scoreValue = document.getElementById('scoreValue');
+const scoreStatus = document.getElementById('scoreStatus');
+const scoreCircle = document.getElementById('scoreCircle');
+const metricsContainer = document.getElementById('metricsContainer');
+const recommendationsList = document.getElementById('recommendationsList');
+const detailsList = document.getElementById('detailsList');
+
+// ============================================================================
+// Event Listeners
+// ============================================================================
+
+analyzeBtn.addEventListener('click', fetchATSScore);
+retryBtn.addEventListener('click', fetchATSScore);
+
+// ============================================================================
+// Fetch ATS Score
+// ============================================================================
+
+async function fetchATSScore() {
+  try {
+    // Show loading state
+    initialState.classList.add('hidden');
+    errorState.classList.add('hidden');
+    resultsState.classList.add('hidden');
+    loadingState.classList.remove('hidden');
+
+    const response = await fetch(`${API_BASE_URL}/ats-score`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to analyze ATS score');
+    }
+
+    loadingState.classList.add('hidden');
+    displayResults(data);
+
+  } catch (error) {
+    console.error('ATS score error:', error);
+    loadingState.classList.add('hidden');
+    showError(error.message);
+  }
+}
+
+// ============================================================================
+// Display Results
+// ============================================================================
+
+function displayResults(data) {
+  const analysis = data.ATS_Analysis || {};
+  const score = parseInt(analysis.score || analysis.ats_score || 75);
+  const metrics = analysis.metrics || {};
+  const recommendations = analysis.recommendations || [];
+  const details = analysis.details || {};
+
+  // Display score
+  scoreValue.textContent = score;
+  const circumference = 2 * Math.PI * 45;
+  const offset = circumference - (score / 100) * circumference;
+  scoreCircle.style.strokeDashoffset = offset;
+
+  // Score status
+  let status = '';
+  let statusColor = '';
+  if (score >= 90) {
+    status = 'Excellent - Your resume is well-optimized for ATS systems';
+    statusColor = 'text-green-600';
+  } else if (score >= 75) {
+    status = 'Good - Your resume passes ATS screening well';
+    statusColor = 'text-primary';
+  } else if (score >= 60) {
+    status = 'Fair - Consider implementing recommendations below';
+    statusColor = 'text-yellow-600';
+  } else {
+    status = 'Needs Improvement - Follow recommendations to improve';
+    statusColor = 'text-red-600';
+  }
+  scoreStatus.textContent = status;
+  scoreStatus.className = `text-sm ${statusColor}`;
+
+  // Display metrics
+  metricsContainer.innerHTML = '';
+  const metricKeys = Object.keys(metrics);
+  if (metricKeys.length > 0) {
+    metricKeys.forEach(key => {
+      const value = metrics[key];
+      const card = document.createElement('div');
+      card.className = 'bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-4';
+      card.innerHTML = `
+        <p class="text-slate-600 dark:text-slate-400 text-xs font-medium uppercase tracking-wide mb-2">${key.replace(/_/g, ' ')}</p>
+        <p class="text-slate-900 dark:text-slate-100 text-2xl font-bold">${value}%</p>
+      `;
+      metricsContainer.appendChild(card);
+    });
+  }
+
+  // Display recommendations
+  recommendationsList.innerHTML = '';
+  if (recommendations.length > 0) {
+    recommendations.forEach((rec, idx) => {
+      const item = document.createElement('div');
+      item.className = 'flex gap-3 p-3 bg-slate-50 dark:bg-slate-800 rounded-lg';
+      item.innerHTML = `
+        <span class="flex-shrink-0 text-primary font-bold">${idx + 1}.</span>
+        <p class="text-slate-700 dark:text-slate-300 text-sm">${rec}</p>
+      `;
+      recommendationsList.appendChild(item);
+    });
+  } else {
+    recommendationsList.innerHTML = '<p class="text-slate-500 text-sm">No recommendations at this time</p>';
+  }
+
+  // Display details
+  detailsList.innerHTML = '';
+  if (Object.keys(details).length > 0) {
+    Object.entries(details).forEach(([key, value]) => {
+      const item = document.createElement('div');
+      item.className = 'flex justify-between py-2 border-b border-slate-100 dark:border-slate-800';
+      item.innerHTML = `
+        <span class="text-slate-600 dark:text-slate-400">${key.replace(/_/g, ' ')}</span>
+        <span class="text-slate-900 dark:text-slate-100 font-semibold">${value}</span>
+      `;
+      detailsList.appendChild(item);
+    });
+  }
+
+  resultsState.classList.remove('hidden');
+}
+
+// ============================================================================
+// Error Handling
+// ============================================================================
+
+function showError(message) {
+  initialState.classList.add('hidden');
+  loadingState.classList.add('hidden');
+  resultsState.classList.add('hidden');
+  errorState.classList.remove('hidden');
+  errorMessage.textContent = message;
+}
+
+// Navigation
+function goToPreviousStep() {
+  window.location.href = '../quiz_generator_tutorial_step_3_mint_green/code.html';
+}
+</script>
+
+<!-- Navigation Footer -->
+<div style="position: fixed; bottom: 20px; right: 20px; left: 20px; display: flex; justify-content: space-between; gap: 10px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 100;">
+  <button onclick="goToPreviousStep()" style="padding: 10px 20px; border: 1px solid #ddd; border-radius: 6px; background: #f0f0f0; color: #333; cursor: pointer; font-weight: bold;">← Previous Step</button>
+  <div style="text-align: center; flex: 1;">Step 4/4: ATS Score Analysis</div>
+  <button disabled style="padding: 10px 20px; border: 1px solid #ddd; border-radius: 6px; background: #f0f0f0; color: #999; cursor: not-allowed;">Next Step →</button>
+</div>
+
+</body></html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3EB489",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101822",
+                    },
+                    fontFamily: {
+                        "display": ["Inter", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<title>Job Recommendations</title>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+    .loading-spinner {
+      border: 3px solid rgba(62, 180, 137, 0.2);
+      border-top: 3px solid #3EB489;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100">
+<div class="relative flex h-screen w-full flex-col overflow-hidden">
+<div class="flex items-center bg-background-light dark:bg-background-dark p-4 pb-2 justify-between border-b border-slate-200 dark:border-slate-800">
+<div class="text-slate-900 dark:text-slate-100 flex size-12 shrink-0 items-center">
+<span class="material-symbols-outlined">menu</span>
+</div>
+<h2 class="text-slate-900 dark:text-slate-100 text-lg font-bold leading-tight tracking-[-0.015em] flex-1 text-center">Job Recommendations</h2>
+<div class="flex w-12 items-center justify-end">
+<button class="flex max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 bg-transparent text-slate-900 dark:text-slate-100 gap-2 text-base font-bold leading-normal tracking-[0.015em] min-w-0 p-0">
+<span class="material-symbols-outlined">search</span>
+</button>
+</div>
+</div>
+<div class="pb-3 bg-background-light dark:bg-background-dark">
+<div class="flex border-b border-slate-200 dark:border-slate-800 px-4 gap-8">
+<a class="flex flex-col items-center justify-center border-b-[3px] border-b-transparent text-slate-500 dark:text-slate-400 pb-[13px] pt-4" href="#">
+<p class="text-sm font-bold leading-normal tracking-[0.015em]">All Jobs</p>
+</a>
+<a class="flex flex-col items-center justify-center border-b-[3px] border-b-primary text-primary pb-[13px] pt-4" href="#">
+<p class="text-sm font-bold leading-normal tracking-[0.015em]">Matches</p>
+</a>
+<a class="flex flex-col items-center justify-center border-b-[3px] border-b-transparent text-slate-500 dark:text-slate-400 pb-[13px] pt-4" href="#">
+<p class="text-sm font-bold leading-normal tracking-[0.015em]">Saved</p>
+</a>
+</div>
+</div>
+
+<!-- Skills Input Section -->
+<div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 p-4 space-y-3">
+<h3 class="text-slate-900 dark:text-slate-100 text-sm font-bold">Filter by Skills</h3>
+<div class="flex gap-2">
+<input type="text" id="skillInput" placeholder="Enter a skill (e.g., React, Python)" class="flex-1 px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-sm focus:outline-none focus:border-primary">
+<button id="addSkillBtn" class="px-4 py-2 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary/90 transition-colors">
+Add
+</button>
+</div>
+<div id="selectedSkills" class="flex flex-wrap gap-2">
+<!-- Skills will appear here -->
+</div>
+</div>
+
+<!-- Loading State -->
+<div id="loadingState" class="hidden flex-1 flex items-center justify-center flex-col gap-3">
+<div class="loading-spinner"></div>
+<p class="text-slate-600 dark:text-slate-400">Finding job matches...</p>
+</div>
+
+<!-- Error State -->
+<div id="errorState" class="hidden flex-1 flex items-center justify-center flex-col gap-4 p-4">
+<div class="text-center">
+<span class="material-symbols-outlined text-red-500 text-4xl mb-2 block">error</span>
+<p id="errorMessage" class="text-red-600 dark:text-red-400 font-semibold mb-4"></p>
+<button id="retryBtn" class="px-4 py-2 bg-red-600 text-white rounded text-sm font-semibold hover:bg-red-700 transition-colors">
+Try Again
+</button>
+</div>
+</div>
+
+<!-- Jobs List -->
+<div id="jobsList" class="flex-1 overflow-y-auto p-4 space-y-4">
+<p class="text-center text-slate-500 text-sm">Enter skills above to find job recommendations</p>
+</div>
+
+<div class="flex gap-2 border-t border-slate-200 dark:border-slate-800 bg-background-light dark:bg-background-dark px-4 pb-3 pt-2">
+<a class="flex flex-1 flex-col items-center justify-end gap-1 text-slate-500 dark:text-slate-400" href="#">
+<span class="material-symbols-outlined">home</span>
+<p class="text-xs font-medium">Home</p>
+</a>
+<a class="flex flex-1 flex-col items-center justify-end gap-1 text-primary" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1">work</span>
+<p class="text-xs font-medium">Jobs</p>
+</a>
+<a class="flex flex-1 flex-col items-center justify-end gap-1 text-slate-500 dark:text-slate-400" href="#">
+<span class="material-symbols-outlined">chat</span>
+<p class="text-xs font-medium">Messages</p>
+</a>
+<a class="flex flex-1 flex-col items-center justify-end gap-1 text-slate-500 dark:text-slate-400" href="#">
+<span class="material-symbols-outlined">person</span>
+<p class="text-xs font-medium">Profile</p>
+</a>
+</div>
+</div>
+
+<script>
+// ============================================================================
+// Job Recommendations - API Integration
+// ============================================================================
+
+const API_BASE_URL = 'http://localhost:5000/api';
+
+// DOM Elements
+const skillInput = document.getElementById('skillInput');
+const addSkillBtn = document.getElementById('addSkillBtn');
+const selectedSkillsContainer = document.getElementById('selectedSkills');
+const jobsList = document.getElementById('jobsList');
+const loadingState = document.getElementById('loadingState');
+const errorState = document.getElementById('errorState');
+const errorMessage = document.getElementById('errorMessage');
+const retryBtn = document.getElementById('retryBtn');
+
+let selectedSkills = [];
+
+// ============================================================================
+// Skills Management
+// ============================================================================
+
+addSkillBtn.addEventListener('click', addSkill);
+skillInput.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') {
+    addSkill();
+  }
+});
+
+function addSkill() {
+  const skill = skillInput.value.trim();
+  
+  if (!skill) {
+    alert('Please enter a skill');
+    return;
+  }
+
+  if (selectedSkills.includes(skill.toLowerCase())) {
+    alert('Skill already added');
+    return;
+  }
+
+  selectedSkills.push(skill.toLowerCase());
+  skillInput.value = '';
+  renderSkills();
+  
+  // Auto-fetch jobs when skills are added
+  if (selectedSkills.length > 0) {
+    fetchJobRecommendations();
+  }
+}
+
+function removeSkill(skill) {
+  selectedSkills = selectedSkills.filter(s => s !== skill);
+  renderSkills();
+  
+  if (selectedSkills.length > 0) {
+    fetchJobRecommendations();
+  } else {
+    jobsList.innerHTML = '<p class="text-center text-slate-500 text-sm col-span-full">Enter skills above to find job recommendations</p>';
+  }
+}
+
+function renderSkills() {
+  selectedSkillsContainer.innerHTML = selectedSkills.map(skill => `
+    <div class="flex items-center gap-2 bg-primary/10 border border-primary/30 rounded-lg px-3 py-1">
+      <span class="text-slate-900 dark:text-slate-100 text-sm font-semibold capitalize">${skill}</span>
+      <button class="text-primary hover:text-primary/80 font-bold" onclick="removeSkill('${skill}')">×</button>
+    </div>
+  `).join('');
+}
+
+// ============================================================================
+// API Calls
+// ============================================================================
+
+async function fetchJobRecommendations() {
+  try {
+    if (selectedSkills.length === 0) {
+      return;
+    }
+
+    // Show loading state
+    jobsList.classList.add('hidden');
+    errorState.classList.add('hidden');
+    loadingState.classList.remove('hidden');
+
+    const response = await fetch(`${API_BASE_URL}/recommend-jobs`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ skills: selectedSkills }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to fetch job recommendations');
+    }
+
+    loadingState.classList.add('hidden');
+    displayJobs(data.recommended_jobs || []);
+
+  } catch (error) {
+    console.error('Job recommendation error:', error);
+    loadingState.classList.add('hidden');
+    showError(error.message);
+  }
+}
+
+// ============================================================================
+// Display Jobs
+// ============================================================================
+
+function displayJobs(jobs) {
+  jobsList.classList.remove('hidden');
+
+  if (jobs.length === 0) {
+    jobsList.innerHTML = '<p class="text-center text-slate-500 text-sm col-span-full">No jobs match your skills. Try adding more skills.</p>';
+    return;
+  }
+
+  jobsList.innerHTML = jobs.map((job, index) => {
+    const matchPercentage = Math.floor(75 + Math.random() * 20); // Simulated match %
+    
+    return `
+      <div class="flex flex-col items-stretch justify-start rounded-xl shadow-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <div class="w-full bg-center bg-no-repeat aspect-video bg-cover rounded-t-xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
+          <span class="material-symbols-outlined text-primary text-5xl opacity-30">business_center</span>
+        </div>
+        <div class="flex w-full grow flex-col items-stretch justify-center gap-1 py-4 px-4">
+          <p class="text-primary text-sm font-semibold leading-normal">${matchPercentage}% Match</p>
+          <p class="text-slate-900 dark:text-slate-100 text-lg font-bold leading-tight tracking-[-0.015em]">${job.title || 'Job Title'}</p>
+          <div class="flex items-end gap-3 justify-between">
+            <p class="text-slate-500 dark:text-slate-400 text-base font-normal leading-normal">${job.company || 'Company'}</p>
+            <button class="flex min-w-[84px] cursor-pointer items-center justify-center rounded-lg h-8 px-4 bg-primary text-white text-sm font-medium hover:bg-primary/90 transition-colors">
+              <span class="truncate">Details</span>
+            </button>
+          </div>
+          ${job.skills ? `
+            <div class="flex flex-wrap gap-1 mt-2">
+              ${job.skills.slice(0, 3).map(skill => 
+                `<span class="bg-primary/10 text-primary text-xs px-2 py-1 rounded">${skill}</span>`
+              ).join('')}
+              ${job.skills.length > 3 ? `<span class="text-slate-400 text-xs px-2 py-1">+${job.skills.length - 3}</span>` : ''}
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ============================================================================
+// Error Handling
+// ============================================================================
+
+function showError(message) {
+  jobsList.classList.add('hidden');
+  loadingState.classList.add('hidden');
+  errorState.classList.remove('hidden');
+  errorMessage.textContent = message;
+}
+
+retryBtn.addEventListener('click', fetchJobRecommendations);
+
+// Navigation
+function goToPreviousStep() {
+  window.location.href = '../resume_analyzer_tutorial_step_1_mint_green/code.html';
+}
+
+function goToNextStep() {
+  window.location.href = '../quiz_generator_tutorial_step_3_mint_green/code.html';
+}
+</script>
+
+<!-- Navigation Footer -->
+<div style="position: fixed; bottom: 20px; right: 20px; left: 20px; display: flex; justify-content: space-between; gap: 10px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 100;">
+  <button onclick="goToPreviousStep()" style="padding: 10px 20px; border: 1px solid #ddd; border-radius: 6px; background: #f0f0f0; color: #333; cursor: pointer; font-weight: bold;">← Previous Step</button>
+  <div style="text-align: center; flex: 1;">Step 2/4: Job Recommendations</div>
+  <button onclick="goToNextStep()" style="padding: 10px 20px; border: none; border-radius: 6px; background: #3EB489; color: white; cursor: pointer; font-weight: bold;">Next Step →</button>
+</div>
+
+</body></html>

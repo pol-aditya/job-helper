@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Quiz Generator</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#3EB489",
+                        "background-light": "#f6f7f8",
+                        "background-dark": "#101822",
+                    },
+                    fontFamily: {
+                        "display": ["Inter"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }</script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+    .loading-spinner {
+      border: 3px solid rgba(62, 180, 137, 0.2);
+      border-top: 3px solid #3EB489;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+  </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display overflow-hidden">
+<!-- Main Content -->
+<div class="relative flex h-screen w-full flex-col">
+<!-- TopAppBar Content -->
+<div class="flex items-center bg-background-light dark:bg-background-dark p-4 pb-2 justify-between border-b border-slate-200 dark:border-slate-800">
+<div class="text-slate-900 dark:text-slate-100 flex size-12 shrink-0 items-center">
+<span class="material-symbols-outlined">arrow_back</span>
+</div>
+<h2 class="text-slate-900 dark:text-slate-100 text-lg font-bold leading-tight tracking-tight flex-1 text-center pr-12">Quiz Generator</h2>
+</div>
+
+<!-- Content Area -->
+<div class="flex-1 overflow-y-auto flex flex-col">
+
+<!-- Initial State -->
+<div id="initialState" class="flex flex-col flex-1 items-center justify-center p-4">
+<h2 class="text-slate-900 dark:text-slate-100 text-[22px] font-bold leading-tight tracking-tight mb-6 px-4">Interview Practice</h2>
+<div class="flex flex-col items-center gap-6 rounded-lg border-2 border-dashed border-primary/20 px-6 py-14 bg-white dark:bg-slate-900/50 w-full max-w-md">
+<div class="flex max-w-[480px] flex-col items-center gap-2">
+<p class="text-slate-900 dark:text-slate-100 text-lg font-bold leading-tight tracking-tight text-center">No Quiz Generated Yet</p>
+<p class="text-slate-600 dark:text-slate-400 text-sm font-normal leading-normal text-center">Your AI-generated interview questions will appear here.</p>
+</div>
+<button id="generateQuizBtn" class="flex min-w-[160px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-12 px-6 bg-primary text-white text-sm font-bold leading-normal tracking-wide shadow-lg hover:bg-primary/90 transition-colors">
+<span class="truncate">Generate Quiz</span>
+</button>
+</div>
+</div>
+
+<!-- Loading State -->
+<div id="loadingState" class="hidden flex-1 flex items-center justify-center flex-col gap-3 p-4">
+<div class="loading-spinner"></div>
+<p class="text-slate-600 dark:text-slate-400">Generating interview questions...</p>
+</div>
+
+<!-- Error State -->
+<div id="errorState" class="hidden flex-1 flex items-center justify-center flex-col gap-4 p-4">
+<div class="text-center max-w-md">
+<span class="material-symbols-outlined text-red-500 text-4xl mb-2 block">error</span>
+<p id="errorMessage" class="text-red-600 dark:text-red-400 font-semibold mb-4"></p>
+<button id="retryBtn" class="px-4 py-2 bg-red-600 text-white rounded text-sm font-semibold hover:bg-red-700 transition-colors">
+Try Again
+</button>
+</div>
+</div>
+
+<!-- Quiz Content -->
+<div id="quizContent" class="hidden flex-1 flex flex-col p-4">
+<div id="quizContainer" class="space-y-4 max-w-2xl mx-auto w-full">
+<!-- Quiz questions will be populated here -->
+</div>
+<button id="submitQuizBtn" class="mt-6 px-6 py-3 bg-primary text-white rounded-lg font-semibold hover:bg-primary/90 transition-colors self-center">
+Submit Answers
+</button>
+</div>
+
+</div>
+
+<!-- Bottom Navigation (Placeholder) -->
+<div class="h-16 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900"></div>
+</div>
+
+<script>
+// ============================================================================
+// Quiz Generator - API Integration
+// ============================================================================
+
+const API_BASE_URL = 'http://localhost:5000/api';
+
+// DOM Elements
+const initialState = document.getElementById('initialState');
+const loadingState = document.getElementById('loadingState');
+const errorState = document.getElementById('errorState');
+const errorMessage = document.getElementById('errorMessage');
+const quizContent = document.getElementById('quizContent');
+const quizContainer = document.getElementById('quizContainer');
+const generateQuizBtn = document.getElementById('generateQuizBtn');
+const submitQuizBtn = document.getElementById('submitQuizBtn');
+const retryBtn = document.getElementById('retryBtn');
+
+let quizData = null;
+let userAnswers = {};
+
+// ============================================================================
+// Event Listeners
+// ============================================================================
+
+generateQuizBtn.addEventListener('click', fetchQuiz);
+submitQuizBtn.addEventListener('click', submitAnswers);
+retryBtn.addEventListener('click', fetchQuiz);
+
+// ============================================================================
+// Fetch Quiz from API
+// ============================================================================
+
+async function fetchQuiz() {
+  try {
+    // Show loading state
+    initialState.classList.add('hidden');
+    errorState.classList.add('hidden');
+    quizContent.classList.add('hidden');
+    loadingState.classList.remove('hidden');
+
+    const response = await fetch(`${API_BASE_URL}/generate-quiz`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Failed to generate quiz');
+    }
+
+    quizData = data.quiz;
+    loadingState.classList.add('hidden');
+    displayQuiz();
+
+  } catch (error) {
+    console.error('Quiz generation error:', error);
+    loadingState.classList.add('hidden');
+    showError(error.message);
+  }
+}
+
+// ============================================================================
+// Display Quiz Questions
+// ============================================================================
+
+function displayQuiz() {
+  quizContainer.innerHTML = '';
+  userAnswers = {};
+
+  if (!quizData || (Array.isArray(quizData) && quizData.length === 0)) {
+    quizContainer.innerHTML = '<p class="text-slate-500 text-center">No quiz questions available</p>';
+    quizContent.classList.remove('hidden');
+    return;
+  }
+
+  const questions = Array.isArray(quizData) ? quizData : quizData.questions || [];
+
+  if (questions.length === 0) {
+    quizContainer.innerHTML = '<p class="text-slate-500 text-center">No quiz questions available</p>';
+    quizContent.classList.remove('hidden');
+    return;
+  }
+
+  questions.forEach((question, index) => {
+    const questionDiv = document.createElement('div');
+    questionDiv.className = 'bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-6 space-y-4';
+    
+    const questionText = question.question || question;
+    const options = question.options || question.choices || [];
+
+    questionDiv.innerHTML = `
+      <div>
+        <h3 class="text-slate-900 dark:text-slate-100 text-lg font-bold mb-4">
+          <span class="text-primary text-sm font-semibold">Question ${index + 1}</span>
+          <p class="mt-1">${questionText}</p>
+        </h3>
+        <div class="space-y-2" id="options-${index}">
+          ${options.length > 0 ? options.map((option, optIdx) => `
+            <label class="flex items-center gap-3 cursor-pointer p-3 rounded border border-slate-200 dark:border-slate-700 hover:bg-primary/5 transition-colors">
+              <input type="radio" name="question-${index}" value="${option || optIdx}" class="w-4 h-4">
+              <span class="text-slate-900 dark:text-slate-100">${option}</span>
+            </label>
+          `).join('') : '<p class="text-slate-500">No options available</p>'}
+        </div>
+      </div>
+    `;
+
+    quizContainer.appendChild(questionDiv);
+  });
+
+  quizContent.classList.remove('hidden');
+}
+
+// ============================================================================
+// Submit Quiz Answers
+// ============================================================================
+
+function submitAnswers() {
+  // Collect answers
+  const answers = {};
+  const radioButtons = document.querySelectorAll('input[type="radio"]:checked');
+  
+  if (radioButtons.length === 0) {
+    alert('Please answer at least one question');
+    return;
+  }
+
+  radioButtons.forEach(radio => {
+    answers[radio.name] = radio.value;
+  });
+
+  console.log('Submitted answers:', answers);
+
+  // Show success message
+  alert(`Submitted ${Object.keys(answers).length} answers! Great job practicing!`);
+
+  // Reset
+  initialState.classList.remove('hidden');
+  quizContent.classList.add('hidden');
+  quizData = null;
+  userAnswers = {};
+}
+
+// ============================================================================
+// Error Handling
+// ============================================================================
+
+function showError(message) {
+  initialState.classList.add('hidden');
+  loadingState.classList.add('hidden');
+  quizContent.classList.add('hidden');
+  errorState.classList.remove('hidden');
+  errorMessage.textContent = message;
+}
+
+// Navigation
+function goToPreviousStep() {
+  window.location.href = '../job_recommendations_tutorial_step_2_mint_green/code.html';
+}
+
+function goToNextStep() {
+  window.location.href = '../ats_score_tutorial_step_4_mint_green/code.html';
+}
+</script>
+
+<!-- Navigation Footer -->
+<div style="position: fixed; bottom: 20px; right: 20px; left: 20px; display: flex; justify-content: space-between; gap: 10px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 100;">
+  <button onclick="goToPreviousStep()" style="padding: 10px 20px; border: 1px solid #ddd; border-radius: 6px; background: #f0f0f0; color: #333; cursor: pointer; font-weight: bold;">← Previous Step</button>
+  <div style="text-align: center; flex: 1;">Step 3/4: Quiz Generator</div>
+  <button onclick="goToNextStep()" style="padding: 10px 20px; border: none; border-radius: 6px; background: #3EB489; color: white; cursor: pointer; font-weight: bold;">Next Step →</button>
+</div>
+
+</body></html>
