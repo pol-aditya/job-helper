@@ -9,14 +9,12 @@ This document outlines the complete integration between the frontend and backend
 ### Frontend Structure
 ```
 frontend/
-├── services/
-│   └── api.js (API service layer)
 └── stitch_dashboard_home/
-    ├── resume_analyzer_tutorial_step_1_mint_green/code.html
-    ├── job_recommendations_tutorial_step_2_mint_green/code.html
-    ├── quiz_generator_tutorial_step_3_mint_green/code.html
-    ├── ats_score_tutorial_step_4_mint_green/code.html
-    └── profile_tutorial_step_5_mint_green/code.html
+  ├── resume_analyzer_tutorial_step_1_mint_green/code.html
+  ├── job_recommendations_tutorial_step_2_mint_green/code.html
+  ├── quiz_generator_tutorial_step_3_mint_green/code.html
+  ├── ats_score_tutorial_step_4_mint_green/code.html
+  └── profile_tutorial_step_5_mint_green/code.html
 ```
 
 ### Backend API Endpoints
@@ -141,26 +139,6 @@ frontend/
   - Results state with score visualization
   - Error state with retry
 
-## API Service Layer (`frontend/services/api.js`)
-
-Modular API service with clean fetch-based functions:
-
-```javascript
-// Available functions:
-export const analyzeResume(file) - Analyze resume PDF
-export const recommendJobs(skills) - Get job recommendations
-export const generateQuiz() - Generate interview quiz
-export const getATSScore() - Analyze ATS score
-export const checkAPIHealth() - Health check
-```
-
-**Features:**
-- Centralized error handling
-- Proper FormData handling for file uploads
-- JSON request/response handling
-- Try-catch error management
-- Console logging for debugging
-
 ## Backend Configuration
 
 ### CORS Setup
@@ -268,9 +246,6 @@ npx http-server project/frontend/stitch_dashboard_home -p 8000
 8. **Export Results:** Download ATS reports and recommendations
 
 ## File Modifications
-
-### New Files Created:
-1. `frontend/services/api.js` - API service layer
 
 ### Modified Files:
 1. `project/backend/server.js` - Added CORS support and cleaned up routes
